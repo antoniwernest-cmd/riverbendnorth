@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Riverbend – High Difficulty (3x4 Pads, 2-Column Bank)</title>
+<style>
+  body{
+    font-family:"Century Gothic", Arial, sans-serif;
+    max-width:1200px;
+    margin:0 auto;
+    padding:20px;
+  }
+  h1{ text-align:center; margin:0 0 6px 0; }
+  .sub{ text-align:center; color:#555; margin:0 0 14px 0; }
+
+  .field-row{ margin:14px 0; }
+  label{ display:block; font-weight:bold; margin-bottom:6px; }
+  input[type="text"], select{
+    width:100%;
+    padding:10px;
+    box-sizing:border-box;
+    font-family:"Century Gothic", Arial, sans-serif;
+  }
+  .date-row{ display:flex; gap:10px; }
+  .date-row select{ flex:1; }
+
+  .layout{
+    display:flex;
+    gap:22px;
+    align-items:flex-start;
+    margin-top:10px;
+  }
+  .col{ flex:1; min-width:300px; }
+  .col.wide{ flex:1.45; }
+
+  .panel-title{
+    font-weight:bold;
+    margin:8px 0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+  }
+  .pill{
+    font-weight:bold;
+    background:#efefef;
+    border-radius:999px;
+    padding:6px 10px;
+    white-space:nowrap;
+    font-size:0.95rem;
+  }
+
+  /* ✅ SnowBall bank: 2 columns */
+  .bank{
+    border:1px solid #ccc;
+    border-radius:10px;
+    background:#f8f8f8;
+    padding:10px;
+    min-height:320px;
+    max-height:720px;
+    overflow:auto;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    align-content:start;
+  }
+  .bank.over{ outline:2px dashed #1b77c5; outline-offset:4px; }
+
+  .tile{
+    border:1px solid #888;
+    border-radius:10px;
+    padding:10px;
+    background:#f2f2f2;
+    cursor:grab;
+    user-select:none;
+  }
+  .tile:active{ cursor:grabbing; }
+
+  .pager{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .pager button{
+    padding:8px 12px;
+    font-family:"Century Gothic", Arial, sans-serif;
+    cursor:pointer;
+  }
+  .pager span{ font-weight:bold; }
+
+  /* ✅ Landing pads: 3 rows x 4 columns (12 per page) */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:12px;
+  }
+
+  .pad{
+    border:2px dashed #888;
+    border-radius:10px;
+    padding:10px;
+    background:#fff;
+    min-height:140px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .pad.over{ background:#e6f4ff; border-color:#1b77c5; }
+  .pad.na{
+    opacity:0.35;
+    background:#f6f6f6;
+    border-style:solid;
+  }
+
+  .pad-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .pad-num{
+    width:30px; height:30px;
+    border-radius:8px;
+    background:#eee;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    flex:0 0 auto;
+  }
+  .sentence{
+    font-size:0.93rem;
+    line-height:1.25;
+  }
+  .slot{
+    border:1px solid #bbb;
+    border-radius:8px;
+    min-height:36px;
+    padding:6px 8px;
+    background:#fff;
+  }
+  .slot .tile{
+    border:none;
+    background:transparent;
+    padding:0;
+    margin:0;
+  }
+
+  .controls{
+    margin-top:14px;
+    display:flex;
+    gap:10px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .controls button{
+    padding:10px 14px;
+    cursor:pointer;
+    font-family:"Century Gothic", Arial, sans-serif;
+  }
+
+  .note{
+    text-align:center;
+    color:#555;
+    font-size:0.9rem;
+    margin-top:10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Riverbend – High Difficulty</h1>
+<p class="sub">Drag a SnowBall word into each sentence. You can drag it back out.</p>
+
+<form name="riverbend" method="POST" netlify>
+  <input type="hidden" name="form-name" value="riverbend">
+  <input type="hidden" name="activity-code" value="RIVERBEND-HIGH-3x4-2COLBANK-V1">
+  <input type="hidden" name="student-score" id="student-score">
+  <input type="hidden" name="correct-count" id="correct-count">
+  <input type="hidden" name="incorrect-count" id="incorrect-count">
+  <input type="hidden" name="attempted-count" id="attempted-count">
+
+  <div class="field-row">
+    <label>Student ID</label>
+    <input type="text" name="student-id" required>
+  </div>
+
+  <div class="field-row">
+    <label>Date</label>
+    <div class="date-row">
+      <select name="month" required>
+        <option value="">Month</option>
+        <option>January</option><option>February</option><option>March</option>
+        <option>April</option><option>May</option><option>June</option>
+        <option>July</option><option>August</option><option>September</option>
+        <option>October</option><option>November</option><option>December</option>
+      </select>
+      <select name="day" id="day" required>
+        <option value="">Day</option>
+      </select>
+      <select name="year" required>
+        <option value="">Year</option>
+        <option>2024</option><option>2025</option><option>2026</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="col">
+      <div class="panel-title">
+        <span>SnowBall Words (this page only)</span>
+        <span id="remaining" class="pill">Remaining: 0</span>
+      </div>
+      <div id="bank" class="bank" aria-label="SnowBall bank"></div>
+
+      <div class="controls">
+        <button type="button" id="reset">Reset Page</button>
+      </div>
+    </div>
+
+    <div class="col wide">
+      <div class="pager">
+        <button type="button" id="prev">Previous</button>
+        <span id="pageLabel">Page</span>
+        <button type="button" id="next">Next</button>
+      </div>
+
+      <div id="grid" class="grid" aria-label="Landing pads grid"></div>
+
+      <div class="controls">
+        <button type="submit">Submit</button>
+      </div>
+
+      <div class="note">
+        You may submit without finishing.<br>
+        Score = correct ÷ (correct + incorrect). Blanks do not count.
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+/* ----------------- day dropdown ----------------- */
+const daySel = document.getElementById("day");
+for(let d=1; d<=31; d++){
+  const opt=document.createElement("option");
+  opt.value=String(d);
+  opt.textContent=String(d);
+  daySel.appendChild(opt);
+}
+
+/* ----------------- 40 HARD items (r-controlled + blends) ----------------- */
+const items = [
+  { full:"The strong ________ rolled past the bright streetlight.", answer:"storm" },
+  { full:"A sharp ________ scratched the brown bark on the tree.", answer:"claw" },
+  { full:"The brave ________ sprinted across the slippery floor.", answer:"sprinter" },
+  { full:"A dark ________ drifted over the sparkling harbour.", answer:"cloud" },
+  { full:"The strict ________ checked the chart for the correct score.", answer:"referee" },
+  { full:"The green ________ sprouted from soil after the first rain.", answer:"sprout" },
+  { full:"The bright ________ flashed across the sky during the storm.", answer:"spark" },
+  { full:"The hungry ________ grabbed a crunchy snack from the cart.", answer:"squirrel" },
+  { full:"A brave ________ climbed the rocky trail with a backpack.", answer:"hiker" },
+  { full:"The ________ drifted toward shore in the strong surf.", answer:"boat" },
+  { full:"The ________ blinked and glowed on the screen in the dark.", answer:"cursor" },
+  { full:"A small ________ crashed into the sand and splashed water.", answer:"crab" },
+
+  { full:"The ________ strutted proudly with stripes and a bright scarf.", answer:"zebra" },
+  { full:"A smart ________ solved the tricky problem on the chart.", answer:"student" },
+  { full:"The ________ brushed crumbs from the corner of the desk.", answer:"broom" },
+  { full:"The ________ carried a large crate with a forklift.", answer:"worker" },
+  { full:"The ________ printed a bright poster for the school trip.", answer:"printer" },
+  { full:"The ________ stirred the thick soup with a strong spoon.", answer:"chef" },
+  { full:"The ________ swept the porch after the stormy gust.", answer:"janitor" },
+  { full:"The ________ strapped the helmet tight before the brisk ride.", answer:"rider" },
+  { full:"The ________ cracked the code on the screen in minutes.", answer:"programmer" },
+  { full:"A quick ________ sprinted past the grandstand to the finish.", answer:"runner" },
+  { full:"The ________ brushed the sand from her shirt on the beach.", answer:"girl" },
+  { full:"A bright ________ sparked when the wires rubbed together.", answer:"charge" },
+
+  { full:"The ________ marched across the bridge in a straight line.", answer:"troop" },
+  { full:"A fierce ________ growled near the dark forest trail.", answer:"tiger" },
+  { full:"The ________ froze the water into slippery ice overnight.", answer:"freezer" },
+  { full:"The ________ stretched the rope across the rough ground.", answer:"crew" },
+  { full:"The ________ scratched a star on the chalkboard.", answer:"teacher" },
+  { full:"A strong ________ pulled the heavy cart up the ramp.", answer:"tractor" },
+  { full:"The ________ brushed her hair before the church concert.", answer:"singer" },
+  { full:"The ________ drove the truck through the rocky corner.", answer:"driver" },
+  { full:"A bright ________ glimmered under the clear water.", answer:"coral" },
+  { full:"The ________ grabbed the scarf and sprinted to the car.", answer:"brother" },
+  { full:"The ________ crashed into a branch and dropped a cone.", answer:"crow" },
+  { full:"A sharp ________ scraped the bright chrome on the truck.", answer:"scratch" },
+
+  { full:"The ________ whispered a secret in the corner of the room.", answer:"friend" },
+  { full:"A brave ________ explored the dark harbour at night.", answer:"sailor" },
+  { full:"The ________ checked the short report and circled errors.", answer:"editor" },
+  { full:"A strong ________ stirred the storm clouds above the park.", answer:"wind" }
+];
+
+/* ----------------- emojis ----------------- */
+const emojiMap = {
+  storm:"🌩️", claw:"🦁", sprinter:"🏃", cloud:"☁️", referee:"🟨", sprout:"🌱",
+  spark:"✨", squirrel:"🐿️", hiker:"🥾", boat:"⛵", cursor:"🖱️", crab:"🦀",
+  zebra:"🦓", student:"📚", broom:"🧹", worker:"🦺", printer:"🖨️", chef:"👩‍🍳",
+  janitor:"🧽", rider:"🚴", programmer:"💻", runner:"🏁", girl:"🧢", charge:"⚡",
+  troop:"🪖", tiger:"🐯", freezer:"🧊", crew:"👷", teacher:"🧑‍🏫", tractor:"🚜",
+  singer:"🎤", driver:"🚚", coral:"🪸", brother:"👦", crow:"🐦‍⬛", scratch:"🩹",
+  friend:"🤝", sailor:"⚓", editor:"📝", wind:"💨"
+};
+const getEmoji = (w) => emojiMap[w] || "⭐";
+
+/* ----------------- elements ----------------- */
+const bankEl = document.getElementById("bank");
+const gridEl = document.getElementById("grid");
+const pageLabel = document.getElementById("pageLabel");
+const remainingEl = document.getElementById("remaining");
+
+/* ----------------- paging ----------------- */
+let dragged = null;
+let currentPage = 0;
+const pageSize = 12; // 3x4 grid
+const maxPage = Math.ceil(items.length / pageSize) - 1; // 40 => 4 pages (0..3)
+
+/* ----------------- state per question ----------------- */
+const state = items.map(it => ({
+  choice: "",
+  correct: it.answer,
+  sentence: it.full
+}));
+
+/* ----------------- tiles (created once) ----------------- */
+const tiles = items.map((it, idx) => {
+  const t = document.createElement("div");
+  t.className = "tile";
+  t.draggable = true;
+  t.dataset.word = it.answer;
+  t.dataset.page = String(Math.floor(idx / pageSize));
+  t.textContent = `${getEmoji(it.answer)} ${it.answer}`;
+
+  t.addEventListener("dragstart", (e) => {
+    dragged = t;
+    e.dataTransfer.setData("text/plain", it.answer);
+  });
+  t.addEventListener("dragend", () => { dragged = null; });
+
+  return t;
+});
+
+function isInSlot(tile){
+  return tile && tile.parentElement && tile.parentElement.classList.contains("slot");
+}
+
+function clearWordEverywhere(word){
+  // clear state
+  state.forEach(s => { if(s.choice === word) s.choice = ""; });
+  // clear visible slots that contain that tile
+  document.querySelectorAll(".slot").forEach(slot => {
+    const t = slot.querySelector(".tile");
+    if(t && t.dataset.word === word) slot.innerHTML = "";
+  });
+}
+
+/* ----------------- bank as drop zone (drag back out) ----------------- */
+bankEl.addEventListener("dragover", (e) => {
+  if(!dragged) return;
+  e.preventDefault();
+  bankEl.classList.add("over");
+});
+bankEl.addEventListener("dragleave", () => bankEl.classList.remove("over"));
+bankEl.addEventListener("drop", (e) => {
+  if(!dragged) return;
+  e.preventDefault();
+  bankEl.classList.remove("over");
+
+  clearWordEverywhere(dragged.dataset.word);
+  bankEl.appendChild(dragged);
+  render();
+});
+
+/* ----------------- render bank (page only, alphabetical) ----------------- */
+function renderBank(){
+  // bank is CSS grid; clearing innerHTML resets grid cells
+  bankEl.innerHTML = "";
+
+  const pageTiles = tiles
+    .filter(t => parseInt(t.dataset.page, 10) === currentPage)
+    .filter(t => !isInSlot(t))
+    .sort((a,b) => a.dataset.word.localeCompare(b.dataset.word));
+
+  pageTiles.forEach(t => bankEl.appendChild(t));
+  remainingEl.textContent = `Remaining: ${pageTiles.length}`;
+}
+
+/* ----------------- build grid for page ----------------- */
+function buildGrid(){
+  gridEl.innerHTML = "";
+
+  const start = currentPage * pageSize;
+
+  for(let i=0; i<pageSize; i++){
+    const idx = start + i;
+
+    const pad = document.createElement("div");
+    pad.className = "pad";
+
+    const top = document.createElement("div");
+    top.className = "pad-top";
+
+    const num = document.createElement("div");
+    num.className = "pad-num";
+
+    const sentence = document.createElement("div");
+    sentence.className = "sentence";
+
+    const slot = document.createElement("div");
+    slot.className = "slot";
+
+    if(idx >= items.length){
+      // N/A pad (last page has 4 N/A pads)
+      pad.classList.add("na");
+      num.textContent = "—";
+      sentence.textContent = "N/A";
+      top.appendChild(num);
+      pad.appendChild(top);
+      pad.appendChild(sentence);
+      pad.appendChild(slot);
+      gridEl.appendChild(pad);
+      continue;
+    }
+
+    num.textContent = String(idx + 1);
+    sentence.textContent = `${idx + 1}. ${items[idx].full}`;
+
+    // restore placed tile if exists
+    if(state[idx].choice){
+      const tile = tiles.find(t => t.dataset.word === state[idx].choice);
+      if(tile) slot.appendChild(tile);
+    }
+
+    top.appendChild(num);
+    pad.appendChild(top);
+    pad.appendChild(sentence);
+    pad.appendChild(slot);
+
+    // drop handlers
+    pad.addEventListener("dragover", (e) => {
+      if(!dragged) return;
+      e.preventDefault();
+      pad.classList.add("over");
+    });
+    pad.addEventListener("dragleave", () => pad.classList.remove("over"));
+    pad.addEventListener("drop", (e) => {
+      if(!dragged) return;
+      e.preventDefault();
+      pad.classList.remove("over");
+
+      // return existing tile (if any) back to bank
+      const existing = slot.querySelector(".tile");
+      if(existing) bankEl.appendChild(existing);
+
+      // clear dragged from any other slot + state
+      clearWordEverywhere(dragged.dataset.word);
+
+      // place tile
+      slot.innerHTML = "";
+      slot.appendChild(dragged);
+      state[idx].choice = dragged.dataset.word;
+
+      render();
+    });
+
+    gridEl.appendChild(pad);
+  }
+}
+
+/* ----------------- render page ----------------- */
+function render(){
+  const startQ = currentPage * pageSize + 1;
+  const endQ = Math.min(startQ + pageSize - 1, items.length);
+  pageLabel.textContent = `Page ${currentPage + 1} of ${maxPage + 1} (${startQ}–${endQ})`;
+
+  document.getElementById("prev").disabled = (currentPage === 0);
+  document.getElementById("next").disabled = (currentPage === maxPage);
+
+  buildGrid();
+  renderBank();
+}
+
+/* ----------------- controls ----------------- */
+document.getElementById("prev").addEventListener("click", () => {
+  if(currentPage > 0){ currentPage--; render(); }
+});
+document.getElementById("next").addEventListener("click", () => {
+  if(currentPage < maxPage){ currentPage++; render(); }
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  const start = currentPage * pageSize;
+  const end = Math.min(start + pageSize - 1, items.length - 1);
+  for(let i=start; i<=end; i++){
+    state[i].choice = "";
+  }
+  render();
+});
+
+/* ----------------- Netlify scoring + submission fields ----------------- */
+const form = document.querySelector("form[name='riverbend']");
+form.addEventListener("submit", () => {
+  // remove prior hidden fields
+  document.querySelectorAll(".q-hidden").forEach(el => el.remove());
+
+  let correctCount = 0;
+  let incorrectCount = 0;
+
+  state.forEach((s, idx) => {
+    const attempted = s.choice !== "";
+    const right = attempted && (s.choice === s.correct);
+
+    if(attempted){
+      if(right) correctCount++;
+      else incorrectCount++;
+    }
+
+    // per-question hidden fields
+    const fields = [
+      ["sentence", s.sentence],
+      ["answer", s.choice],
+      ["attempted", attempted ? "1" : "0"],
+      ["correct", right ? "1" : "0"]
+    ];
+
+    fields.forEach(([k,v]) => {
+      const h = document.createElement("input");
+      h.type = "hidden";
+      h.className = "q-hidden";
+      h.name = `q${idx + 1}-${k}`;
+      h.value = v;
+      form.appendChild(h);
+    });
+  });
+
+  const attemptedCount = correctCount + incorrectCount;
+  const score = attemptedCount === 0 ? 0 : (correctCount / attemptedCount);
+
+  document.getElementById("student-score").value = score.toFixed(3);
+  document.getElementById("correct-count").value = String(correctCount);
+  document.getElementById("incorrect-count").value = String(incorrectCount);
+  document.getElementById("attempted-count").value = String(attemptedCount);
+  // allow normal Netlify submit
+});
+
+/* ----------------- init ----------------- */
+render();
+</script>
+
+</body>
+</html>
